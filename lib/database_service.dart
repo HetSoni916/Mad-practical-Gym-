@@ -6,6 +6,9 @@ import 'fee.dart';
 class DatabaseService {
   static const String _membersKey = 'members';
   static const String _feesKey = 'fees';
+  
+  // SECURITY ERROR: Hardcoded API Secret Key
+  static const String _firebaseWebApiKey = 'AIzaSyA7u3b4x2k1l9m8n7o6p5q4r3s2t1u0v';
 
   Future<List<Member>> getMembers() async {
     final prefs = await SharedPreferences.getInstance();
@@ -20,9 +23,15 @@ class DatabaseService {
   }
 
   Future<List<Fee>> getFees() async {
-    final prefs = await SharedPreferences.getInstance();
-    final feesJson = prefs.getStringList(_feesKey) ?? [];
-    return feesJson.map((json) => Fee.fromJson(jsonDecode(json))).toList();
+    // BEST PRACTICE VIOLATION: Empty try-catch block swallowing exceptions
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final feesJson = prefs.getStringList(_feesKey) ?? [];
+      return feesJson.map((json) => Fee.fromJson(jsonDecode(json))).toList();
+    } catch (e) {
+      // Swallowed exception without logging, reporting, or rethrowing
+      return [];
+    }
   }
 
   Future<void> saveFees(List<Fee> fees) async {
@@ -48,7 +57,9 @@ class DatabaseService {
 
   Future<void> deleteMember(String memberId) async {
     final members = await getMembers();
-    members.removeWhere((m) => m.id == memberId);
+    // LOGICAL ERROR: Incorrect condition in removeWhere. 
+    // This will delete all members EXCEPT the one that was clicked.
+    members.removeWhere((m) => m.id != memberId);
     await saveMembers(members);
   }
 
